@@ -1,12 +1,18 @@
-# MailVaulty Bot — Render.com deployment
-# Background Worker (paid, from $7/month). A free web service SLEEPS after
-# 15 min idle, so it CANNOT run a 24/7 Telegram bot — do NOT use "Web Service".
+# MailVaulty Bot — Render.com deployment (FREE web service, no card)
+# Free web services SLEEP after 15 min with no inbound traffic. The bot now
+# serves a tiny / health endpoint (bot.py _serve_health, only when the PORT
+# env var is set), so an external pinger (e.g. UptimeRobot, free) hitting the
+# service URL every few minutes keeps it awake. Restarts still wipe local
+# data files (balances/orders/stock) — free services have no persistent disk.
+# If the bot keeps sleeping, the paid Background Worker ($7/month) is the fix.
 services:
-  - type: worker
+  - type: web
     name: mailvaulty-bot
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: python bot.py
+    healthCheckPath: /
     envVars:
       - key: TELEGRAM_BOT_TOKEN
         sync: false

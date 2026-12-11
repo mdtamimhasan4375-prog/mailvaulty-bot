@@ -16,6 +16,7 @@ Setup is in README.md (Bengali). Secrets live ONLY in .env — never in chat.
 import asyncio
 import json
 import os
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1527,7 +1528,36 @@ async def on_web_app_data(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             pass
 
 
+def _serve_health() -> None:
+    """Tiny HTTP server so Render (free web service) has a port to check.
+
+    Only starts when the PORT env var is set (Render sets it for web
+    services). Locally PORT is unset, so this does nothing and the bot
+    runs exactly as before. A pinger hitting / keeps the free service awake.
+    """
+    port = int(os.environ.get("PORT", "0") or 0)
+    if not port:
+        return
+    try:
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class _Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"ok")
+
+            def log_message(self, *args):
+                pass
+
+        HTTPServer(("0.0.0.0", port), _Handler).serve_forever()
+    except Exception:
+        pass
+
+
 def main() -> None:
+    threading.Thread(target=_serve_health, daemon=True).start()
     if not TELEGRAM_BOT_TOKEN:
         print("ERROR: .env-এ TELEGRAM_BOT_TOKEN নেই। Bot চালু হয়নি।")
         raise SystemExit(1)
