@@ -1,0 +1,22 @@
+# MailVaulty Bot — Render.com deployment
+# Background Worker (paid, from $7/month). A free web service SLEEPS after
+# 15 min idle, so it CANNOT run a 24/7 Telegram bot — do NOT use "Web Service".
+services:
+  - type: worker
+    name: mailvaulty-bot
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_TELEGRAM_ID
+        sync: false
+      - key: BINANCE_UID
+        sync: false
+      - key: GMAILS_FILE
+        sync: false
+      - key: PAYMENT_PAGE_URL
+        sync: false
+      - key: MINI_APP_URL
+        sync: false
